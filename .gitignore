@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.env
+.venv/
+.vercel/
+config.json
+credentials.json

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Đọc Ảnh & Điền Google Sheet</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="container">
+    
+    <!-- Header -->
+    <header class="header">
+      <div class="header-title">
+        <h1>📊 AI Vision ➜ Google Sheet</h1>
+        <p>Tự động trích xuất <strong>任务名称</strong> & <strong>开始时间</strong>, gạch ngang và tô đỏ các dòng hủy bỏ.</p>
+      </div>
+      <button id="toggleSettingsBtn" class="btn-settings">
+        ⚙️ Cài đặt API
+      </button>
+    </header>
+
+    <!-- Settings Card (Collapsible) -->
+    <section id="settingsCard" class="settings-card">
+      <div class="card-title">
+        <span>⚙️ Cấu hình API & Google Sheet</span>
+        <small style="color: var(--text-muted); font-weight: normal;">(Tự động lưu trên trình duyệt của bạn)</small>
+      </div>
+      <div class="settings-grid">
+        <div class="form-group">
+          <label for="apiKey">Gemini API Key:</label>
+          <input type="password" id="apiKey" class="form-control" placeholder="Dán Gemini API Key vào đây...">
+          <small><a href="https://aistudio.google.com/app/apikey" target="_blank" style="color: var(--primary);">Lấy API Key miễn phí tại Google AI Studio ↗</a></small>
+        </div>
+
+        <div class="form-group">
+          <label for="webhookUrl">Google Apps Script Webhook URL:</label>
+          <input type="url" id="webhookUrl" class="form-control" placeholder="https://script.google.com/macros/s/.../exec">
+          <small style="color: var(--text-muted);">URL Web App từ Google Sheet của bạn</small>
+        </div>
+
+        <div class="form-group">
+          <label for="modelSelect">Mô hình AI:</label>
+          <select id="modelSelect" class="form-control">
+            <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (Siêu tốc - Khuyên dùng)</option>
+            <option value="gemini-flash-lite-latest">gemini-flash-lite-latest (Tốc độ cao)</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash (Bản thử nghiệm)</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+        <button id="saveSettingsBtn" class="btn-primary" style="width: auto; padding: 8px 16px; font-size: 13px;">
+          💾 Lưu cấu hình
+        </button>
+      </div>
+    </section>
+
+    <!-- Notifications Banner -->
+    <div id="alertBox" class="alert"></div>
+
+    <!-- Main Workspace -->
+    <main class="workspace-grid">
+      
+      <!-- Cột 1: Tải ảnh -->
+      <section class="card">
+        <div class="card-title">
+          <span>1. Tải ảnh chụp màn hình</span>
+          <span class="badge">Hỗ trợ dán Ctrl+V</span>
+        </div>
+
+        <div id="dropzone" class="dropzone">
+          <div class="dropzone-icon">📷</div>
+          <div class="dropzone-text">
+            <strong>Kéo & thả ảnh vào đây</strong>, hoặc bấm để chọn ảnh<br>
+            <small style="color: #888;">(Có thể bấm Ctrl+V để dán ảnh chụp màn hình trực tiếp)</small>
+          </div>
+          <input type="file" id="fileInput" accept="image/*" style="display: none;">
+        </div>
+
+        <div id="previewContainer" class="preview-container">
+          <img id="previewImg" class="preview-img" alt="Ảnh tải lên">
+          <button id="clearImgBtn" style="background: none; border: none; color: var(--danger); font-size: 13px; cursor: pointer; align-self: flex-end;">
+            ✕ Bỏ ảnh này
+          </button>
+        </div>
+
+        <button id="extractBtn" class="btn-primary" disabled>
+          🚀 Bắt đầu đọc hình ảnh bằng AI
+        </button>
+      </section>
+
+      <!-- Cột 2: Bảng kết quả -->
+      <section class="card">
+        <div class="card-title">
+          <span>2. Bảng kết quả & Xem trước</span>
+          <div id="statsBadge" style="display: none; gap: 6px; align-items: center;">
+            <span id="totalBadge" class="badge">0 dòng</span>
+            <span id="strikeBadge" class="badge badge-danger">0 gạch đỏ</span>
+          </div>
+        </div>
+
+        <div id="tableWrapper" class="table-wrapper">
+          <table id="dataTable">
+            <thead>
+              <tr>
+                <th style="width: 45px; text-align: center;">STT</th>
+                <th>任务名称 (Tên tác vụ)</th>
+                <th style="width: 130px; text-align: center;">开始时间</th>
+                <th style="width: 85px; text-align: center;">Gạch đỏ</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <tr>
+                <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 40px 10px;">
+                  Chưa có dữ liệu. Vui lòng tải ảnh lên và bấm <strong>"Bắt đầu đọc hình ảnh"</strong>.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <button id="syncBtn" class="btn-success" disabled>
+          📤 Ghi dữ liệu vào Google Sheet
+        </button>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
