@@ -62,6 +62,54 @@ function showAlert(type, message) {
   }
 }
 
+async function parseApiResponse(res) {
+  const raw = await res.text();
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw new Error(`Máy chủ phản hồi lỗi (HTTP ${res.status}): ${raw.slice(0, 150)}`);
+  }
+}
+
+function compressImageForUpload(file, maxDim = 1600, quality = 0.9) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let { width, height } = img;
+      if (Math.max(width, height) > maxDim) {
+        const scale = maxDim / Math.max(width, height);
+        width = Math.round(width * scale);
+        height = Math.round(height * scale);
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#FFFFFF";
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob(
+        (blob) => {
+          if (blob) {
+            resolve(new File([blob], "upload.jpg", { type: "image/jpeg" }));
+          } else {
+            resolve(file);
+          }
+        },
+        "image/jpeg",
+        quality
+      );
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(file);
+    };
+    img.src = url;
+  });
+}
+
 // ----------------- XỬ LÝ ẢNH -----------------
 function handleImage(file) {
   if (!file || !file.type.startsWith("image/")) {
@@ -147,19 +195,20 @@ extractBtn.addEventListener("click", async () => {
   extractBtn.innerHTML = "⏳ Đang phân tích ảnh bằng AI...";
   showAlert("info", "Đang gửi hình ảnh đến Gemini Vision và nhận diện nét gạch ngang...");
 
-  const formData = new FormData();
-  formData.append("file", currentImageFile);
-  formData.append("api_key", apiKey);
-  formData.append("model_name", modelSelect.value);
-
   const startTime = Date.now();
   try {
+    const uploadFile = await compressImageForUpload(currentImageFile);
+    const formData = new FormData();
+    formData.append("file", uploadFile);
+    formData.append("api_key", apiKey);
+    formData.append("model_name", modelSelect.value);
+
     const res = await fetch("/api/extract", {
       method: "POST",
       body: formData
     });
 
-    const data = await res.json();
+    const data = await parseApiResponse(res);
     if (!res.ok || data.status !== "success") {
       throw new Error(data.detail || data.message || "Lỗi không xác định từ máy chủ");
     }
@@ -283,7 +332,7 @@ syncBtn.addEventListener("click", async () => {
       })
     });
 
-    const data = await res.json();
+    const data = await parseApiResponse(res);
     if (!res.ok || data.status !== "success") {
       throw new Error(data.detail || data.message || "Lỗi khi gửi lên Google Sheet");
     }
